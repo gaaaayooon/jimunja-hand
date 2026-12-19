@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한글 촉지문자 로봇 손</title>
+<meta name="claude:search" content="말하거나 쓴 한글을 자음과 모음으로 나눠 3D 로봇손이 지문자로 보여 주고, 블루투스로 연결된 실제 로봇손도 같은 자세로 움직이게 하는 캡스톤 시연 사이트. 음성 입력, 자모 순서 재생, 발표 모드, 자세 편집과 서보 보정, STM32용 각도 표 내보내기를 담은 개발 도구가 있다.">
+<meta name="description" content="말하면 로봇손이 한글 지문자로 표현하는 시청각장애인 소통 보조 시스템 시연 사이트">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Noto+Sans+KR:wght@400;700;800&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#">한글 촉지문자 로봇 손</a>
+  <nav>
+    <a href="#" id="navHome">시연</a>
+    <a href="#tools" id="navTools">개발 도구</a>
+  </nav>
+  <button id="bleBtn" class="ble"><span class="dot" id="bleDot"></span><span id="bleTxt">로봇손 연결</span></button>
+</header>
+
+<main id="home">
+  <section class="hero">
+    <div class="viewer">
+      <div id="hand3d" class="canvas" aria-label="3D 로봇손. 끌어서 돌려 볼 수 있어요" role="img"></div>
+      <div class="now"><b id="nowJ">·</b><span id="nowPos"></span></div>
+      <div class="read" id="read"></div>
+      <div class="vbtn">
+        <button id="viewHome">정면으로</button>
+        <button id="showMode">발표 모드</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h1>말하면, 로봇손이 지문자로</h1>
+      <p class="lead">시청각장애인은 상대의 손을 만져 말을 읽습니다. 상대가 스마트폰에 말하면 로봇손이 한글 지문자 자세를 차례로 만들어, 손을 얹어 읽을 수 있게 합니다.</p>
+
+      <label class="lab" for="txt">전할 말</label>
+      <textarea id="txt" rows="2" placeholder="밥 먹었어요">밥 먹었어요</textarea>
+      <div class="interim" id="interim" aria-live="polite"></div>
+      <div class="row">
+        <button id="mic" class="pri">말로 입력</button>
+        <button class="chip" data-ex="안녕하세요">안녕하세요</button>
+        <button class="chip" data-ex="사랑해">사랑해</button>
+        <button class="chip" data-ex="괜찮아요">괜찮아요</button>
+      </div>
+
+      <div class="ctrl">
+        <button id="prev" aria-label="이전 자모">이전</button>
+        <button id="play" class="go">재생</button>
+        <button id="next" aria-label="다음 자모">다음</button>
+        <label class="spd" for="hold">글자당 <input id="hold" type="range" min="0.6" max="3" step="0.1" value="1.4"> <output id="holdV">1.4초</output></label>
+      </div>
+
+      <p class="lab">자모 순서 <span class="sub" id="cnt"></span></p>
+      <div class="seq" id="seq"></div>
+      <p class="sub" id="state"></p>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>동작 순서</h2>
+    <ol class="steps">
+      <li><b>스마트폰 입력</b><span>상대가 말하거나 글을 씁니다. 지문자를 몰라도 됩니다.</span></li>
+      <li><b>자모 분리</b><span>"밥"을 ㅂ, ㅏ, ㅂ으로 나누고, 기본 24자 밖의 자모는 풀어 씁니다.</span></li>
+      <li><b>블루투스 전송</b><span>자모마다 서보 11개 각도를 STM32로 보냅니다.</span></li>
+      <li><b>로봇손 지문자</b><span>손가락 8축과 손목 롤·피치·요 3축이 자세를 만들고, 사용자는 손을 얹어 읽습니다.</span></li>
+    </ol>
+  </section>
+</main>
+
+<main id="tools" hidden>
+  <section>
+    <h2>자세 편집</h2>
+    <p class="sub">자모를 고르고 슬라이더로 손 모양을 맞추세요. 슬라이더를 만지면 3D에서 그 관절이 주황으로 표시됩니다. 사전과 대조를 마친 자모는 "확인함"을 체크하세요.</p>
+    <div class="ed">
+      <div>
+        <div class="tview"><div id="hand3dT" class="canvas"></div><b id="edJ" class="edj">ㄱ</b></div>
+        <div class="jgrid" id="jgrid"></div>
+      </div>
+      <div>
+        <div class="row">
+          <label class="row chk"><input type="checkbox" id="okChk"> 확인함</label>
+          <button id="resetOne">초안으로</button>
+          <label class="row chk"><input type="checkbox" id="live"> 바꿀 때마다 로봇손에 보내기</label>
+        </div>
+        <div class="sl" id="sliders"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>서보 하나씩 시험</h2>
+    <p class="sub">로봇손을 달기 전, 서보 드라이버에 서보만 꽂고 채널마다 움직여 보세요. 처음엔 90°에서 시작해 조금씩 움직이고, 기구에 닿는 각도를 아래 보정표에 적습니다.</p>
+    <div class="row test">
+      <label for="tCh">채널</label>
+      <select id="tCh"></select>
+      <input id="tAng" type="range" min="0" max="180" step="1" value="90" aria-label="서보 각도">
+      <output id="tAngV">90°</output>
+      <button id="tSend" class="pri">보내기</button>
+      <button id="tRest">전체 쉬는 자세</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>서보 보정</h2>
+    <p class="sub">시뮬레이터 값의 양 끝이 실제 서보 몇 도인지 적으세요. 로봇손에 보내는 각도와 내보내는 코드가 이 값으로 바뀝니다.</p>
+    <div class="scroll"><table id="cal"></table></div>
+  </section>
+
+  <section>
+    <h2>블루투스 설정</h2>
+    <p class="sub">기본값은 ST의 P2P Server 예제 UUID입니다. 펌웨어에서 서비스를 바꾸면 여기도 같은 값으로 맞추세요.</p>
+    <div class="form">
+      <label>서비스 UUID <input id="uSvc" spellcheck="false"></label>
+      <label>쓰기 특성 UUID <input id="uW" spellcheck="false"></label>
+      <label>알림 특성 UUID <input id="uN" spellcheck="false"></label>
+      <label>한 번에 보낼 바이트 <input id="uC" type="number" min="2" max="244"></label>
+      <label>보내는 방식
+        <select id="mode">
+          <option value="angles">각도 직접 (A:각도 11개)</option>
+          <option value="index">자모 번호 (J:번호, 펌웨어에 각도 표 필요)</option>
+        </select>
+      </label>
+    </div>
+    <pre class="log" id="log" aria-live="polite"></pre>
+  </section>
+
+  <section>
+    <h2>STM32 코드로 내보내기</h2>
+    <p class="sub">"자모 번호" 방식으로 보낼 때 펌웨어에 넣는 각도 표입니다.</p>
+    <div class="row">
+      <button id="copyC" class="pri">코드 복사</button>
+      <button id="dlC">jamo_pose.h 받기</button>
+      <button id="copyJ">자세 JSON 복사</button>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <pre id="code"></pre>
+    <details>
+      <summary>팀원이 보낸 자세 JSON 불러오기</summary>
+      <textarea id="imp" rows="5" placeholder="자세 JSON 복사로 받은 내용을 붙여 넣으세요"></textarea>
+      <div class="row"><button id="doImp">불러오기</button><button id="resetAll">모든 자세 초안으로</button></div>
+    </details>
+  </section>
+</main>
+
+<footer>2026 캡스톤 디자인 · 한글 촉지문자 로봇 손 · 이가윤 김대호 조동근 서준형</footer>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="js/core.js"></script>
+<script src="js/hand3d.js"></script>
+<script src="js/ble.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
